@@ -109,7 +109,7 @@ Ensure you have the following installed and set up:
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/your-username/worksheet-generator.git
+   git clone https://github.com/darrendc26/worksheet-generator.git
    cd worksheet-generator
    ```
 

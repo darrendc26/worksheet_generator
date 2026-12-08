@@ -42,6 +42,19 @@ const upload = multer({
   },
 });
 
+app.get("/debug-ip", async (req, res) => {
+  try {
+    const response = await fetch("https://ipinfo.io/json");
+    const data = await response.json();
+
+    res.json(data);
+  } catch (error) {
+    res.status(500).json({
+      error: "Failed to fetch IP information",
+    });
+  }
+});
+
 /**
  * POST /api/chapters/upload
  * Accepts a PDF file via multipart/form-data upload, parses metadata, extracts text,
@@ -164,7 +177,7 @@ app.post('/api/chapters/upload', upload.single('pdf'), async (req: any, res: any
 app.get('/api/chapters', async (req: any, res: any) => {
   try {
     let query = supabase.from('chapters').select('*');
-    
+
     if (req.query.subject) {
       query = query.ilike('subject', req.query.subject);
     }
@@ -176,7 +189,7 @@ app.get('/api/chapters', async (req: any, res: any) => {
     }
 
     const { data, error } = await query.order('created_at', { ascending: false });
-    
+
     if (error) throw error;
     return res.json(data);
   } catch (err: any) {
@@ -224,7 +237,7 @@ app.get('/api/chapters/:id', async (req: any, res: any) => {
 app.delete('/api/chapters/:id', async (req: any, res: any) => {
   try {
     const { id } = req.params;
-    
+
     // Perform delete in Supabase chapters table
     const { error } = await supabase
       .from('chapters')
@@ -329,7 +342,7 @@ app.post('/api/worksheets/generate', async (req: any, res: any) => {
 
     // Cache Miss -> Generate New Worksheet
     console.log(`Cache miss for hash: ${hash}. Generating worksheet...`);
-    
+
     // Fetch chapters & chunks in bulk
     const { data: chaptersData, error: chaptersError } = await supabase
       .from('chapters')
@@ -361,7 +374,7 @@ app.post('/api/worksheets/generate', async (req: any, res: any) => {
     // Group info for prompts
     const chapterNames = orderedChapters.map(c => c.chapter_name);
     const summaries = orderedChapters.map(c => c.summary);
-    
+
     // Group chapters by subject (normalized)
     const subjectsMap = new Map<string, typeof orderedChapters>();
     for (const chap of orderedChapters) {
@@ -374,7 +387,7 @@ app.post('/api/worksheets/generate', async (req: any, res: any) => {
 
     const subjects = Array.from(subjectsMap.keys());
     let allQuestions: GeneratedQuestionResponse[] = [];
-    
+
     const baseChapter = orderedChapters[0];
     const classLevel = baseChapter.class || 'N/A';
     const board = baseChapter.board;
@@ -402,13 +415,13 @@ app.post('/api/worksheets/generate', async (req: any, res: any) => {
       let remainingQuestions = Number(question_count);
       const totalChapters = orderedChapters.length;
       let questionIndex = 1;
-      
+
       for (let i = 0; i < subjects.length; i++) {
         const sub = subjects[i];
         const subChapters = subjectsMap.get(sub)!;
         const subChapterNames = subChapters.map(c => c.chapter_name);
         const subSummaries = subChapters.map(c => c.summary);
-        
+
         // Filter chunks belonging to this subject's chapters
         const subChapterIds = new Set(subChapters.map(c => c.id));
         const subChunks = chunks.filter(c => subChapterIds.has(c.chapter_id));
@@ -637,7 +650,7 @@ async function cleanupMismatchedSubjects() {
       .from('chapters')
       .update({ subject: 'Social Science' })
       .in('subject', [
-        'history', 'geography', 'civics', 'social studies', 'social science', 'social', 
+        'history', 'geography', 'civics', 'social studies', 'social science', 'social',
         'History', 'Geography', 'Civics', 'Social Studies', 'Social Science', 'Social',
         'social_science', 'Social_Science'
       ]);
